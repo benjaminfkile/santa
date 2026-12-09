@@ -47,6 +47,7 @@ vi.mock("../../../../src/content/sections/CookieControl/CookieControl.module.css
   rowLeader: "rowLeader",
   rowName: "rowName",
   rowRank: "rowRank",
+  rowRankNum: "rowRankNum",
   rowRanked: "rowRanked",
   rowTally: "rowTally",
   rowText: "rowText",
@@ -54,6 +55,7 @@ vi.mock("../../../../src/content/sections/CookieControl/CookieControl.module.css
   signInNotice: "signInNotice",
   stepBtn: "stepBtn",
   stepper: "stepper",
+  tieBracket: "tieBracket",
   visuallyHidden: "visuallyHidden",
 }));
 
@@ -409,7 +411,8 @@ describe("CookieControl", () => {
     // The leaderboard view: no steppers, the thanks above the all-left line,
     // which is last, and Close alone.
     expect(queryByTestId("cookie-type")).toBeNull();
-    expect(getByTestId("cookie-row-rank").textContent).toBe("1");
+    // The only type has no cookies in the live tally yet, so it is unranked.
+    expect(getByTestId("cookie-row-rank").textContent).toBe("");
     const scroll = getByTestId("cookie-dialog-scroll");
     const confirmation = getByTestId("cookie-confirmation");
     expect(confirmation.nextElementSibling).toBe(getByTestId("cookie-all-left"));
@@ -467,7 +470,8 @@ describe("the cookie dialog's order", () => {
     setTally({ "10": 1, "12": 5 });
     const { container, getAllByTestId } = renderDialog({ status: "signedOut" });
     expect(rowIds(container)).toEqual(["12", "10", "11"]);
-    expect(getAllByTestId("cookie-row-rank").map((r) => r.textContent)).toEqual(["1", "2", "3"]);
+    // Type 11 has no cookies: unranked, so its rank cell is empty.
+    expect(getAllByTestId("cookie-row-rank").map((r) => r.textContent)).toEqual(["1", "2", ""]);
     setTally({ "10": 1, "11": 8, "12": 5 });
     expect(rowIds(container)).toEqual(["11", "12", "10"]);
   });
@@ -478,6 +482,41 @@ describe("the cookie dialog's order", () => {
     setTally({});
     const { container } = renderDialog({ status: "signedOut" });
     expect(rowIds(container)).toEqual(["10", "11", "12"]);
+  });
+
+  it("a tie shares the rank, brackets the run, and tints every cookie tied for the lead", () => {
+    setLiveStatus(3);
+    setCookieTypes(THREE);
+    setTally({ "10": 3, "11": 3, "12": 1 });
+    const { getAllByTestId } = renderDialog({ status: "signedOut" });
+    const rows = getAllByTestId("cookie-row");
+    expect(getAllByTestId("cookie-row-rank").map((r) => r.textContent)).toEqual(["1", "1", "3"]);
+    expect(rows.map((r) => r.getAttribute("data-tie"))).toEqual(["first", "last", "solo"]);
+    expect(rows[0].className.split(" ")).toContain(rowStyles.rowLeader);
+    expect(rows[1].className.split(" ")).toContain(rowStyles.rowLeader);
+    expect(rows[2].className.split(" ")).not.toContain(rowStyles.rowLeader);
+    // The number shows on the run's first row; the second keeps it hidden for screen readers.
+    expect(rows[0].querySelector('[data-testid="cookie-row-rank"] > span')?.className).toBe(rowStyles.rowRankNum);
+    expect(rows[1].querySelector('[data-testid="cookie-row-rank"] > span')?.className).toBe(rowStyles.visuallyHidden);
+    expect(rows.map((r) => r.querySelector(`.${rowStyles.tieBracket}`)?.getAttribute("data-tie"))).toEqual([
+      "first",
+      "last",
+      "solo",
+    ]);
+    expect(rows[0].textContent).toContain("tied for 1st");
+    expect(rows[2].textContent).not.toContain("tied");
+  });
+
+  it("with no cookies anywhere nothing is ranked, tied, or tinted", () => {
+    setLiveStatus(3);
+    setCookieTypes(THREE);
+    setTally({});
+    const { getAllByTestId } = renderDialog({ status: "signedOut" });
+    expect(getAllByTestId("cookie-row-rank").map((r) => r.textContent)).toEqual(["", "", ""]);
+    for (const r of getAllByTestId("cookie-row")) {
+      expect(r.getAttribute("data-tie")).toBe("solo");
+      expect(r.className.split(" ")).not.toContain(rowStyles.rowLeader);
+    }
   });
 
   it("tints the leader and gives it rank 1; no other row is tinted", () => {

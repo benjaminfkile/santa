@@ -18,7 +18,7 @@ import { useLocation } from "react-router-dom";
 import type { SectionComponent } from "../../registry";
 import type { ContentBundle, SiteStore } from "../../../store/types";
 import type { CookieType } from "../../../contracts";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useStore } from "../../../store/useStore";
 import { formatCount } from "../../../lib/number";
 import { useAuth } from "../../../auth/AuthProvider";
@@ -28,7 +28,7 @@ import { getMyCookies, leaveCookies } from "../../../api/cookies";
 import { ApiRequestError, SignInRequired, surfaceFor } from "../../../api/errors";
 import { copy } from "../../../copy/copy";
 import { CloseGlyph, MinusGlyph, PlusGlyph } from "../Map/glyphs";
-import { rankCookieTypes } from "../Leaderboard/Leaderboard";
+import { rankCookieTypes, tiesOf } from "../Leaderboard/Leaderboard";
 import * as styles from "./CookieControl.module.css";
 import * as btn from "../../../ui/Button.module.css";
 import * as dlg from "../../../ui/Dialog.module.css";
@@ -156,9 +156,13 @@ type Ready = Extract<DialogState, { kind: "ready" }>;
 // The cookie list: one row per type, the icon, the name with the running
 // tally under it, and whatever the caller puts at the end of the row. The
 // picking view passes its stepper; the leaderboard views (signed out, all
-// left, closed) pass nothing and set `ranked`, which puts the 1-based rank
-// before the icon and tints the leader. `animate` slides a row from its
-// old place to its new one when the order changes (FLIP over 300 ms).
+// left, closed) pass nothing and set `ranked`, which puts the rank before
+// the icon and tints the leader. Tied counts share a rank (1, 1, 1, 4): a
+// bracket beside the rank joins the run, the number shows once centred on
+// it, and every cookie tied for the lead is tinted (site.md 9 and 10).
+// `animate` slides a row from its old place to its new one when the order
+// changes (FLIP over 300 ms); a row's bracket piece fades in when its place
+// in a run changes, so the bracket settles as the rows land.
 function CookieRows({
   types,
   tally,
@@ -206,11 +210,13 @@ function CookieRows({
       el.style.transform = "";
     }
   }, [orderKey]);
+  const ties = ranked ? tiesOf(types.map((t) => ({ count: tally?.[String(num(t.id))] ?? 0 }))) : null;
   return (
     <ul className={styles.rows}>
       {types.map((t, i) => {
         const id = num(t.id);
-        const cls = [styles.row, ranked ? styles.rowRanked : "", ranked && i === 0 ? styles.rowLeader : ""]
+        const tie = ties?.[i] ?? null;
+        const cls = [styles.row, ranked ? styles.rowRanked : "", tie !== null && tie.ranked && tie.rank === 1 ? styles.rowLeader : ""]
           .filter(Boolean)
           .join(" ");
         return (
@@ -223,11 +229,30 @@ function CookieRows({
             className={cls}
             data-testid="cookie-row"
             data-cookie-type-id={id}
+            data-tie={tie?.place}
           >
-            {ranked ? <span className={styles.rowRank} data-testid="cookie-row-rank">{i + 1}</span> : null}
+            {tie !== null ? (
+              <span
+                className={styles.rowRank}
+                data-testid="cookie-row-rank"
+                style={{ "--tie-span": tie.span } as CSSProperties}
+              >
+                {tie.ranked ? (
+                  <span className={tie.place === "solo" || tie.place === "first" ? styles.rowRankNum : styles.visuallyHidden}>
+                    {tie.rank}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            {tie !== null ? (
+              <span key={tie.place} className={styles.tieBracket} data-tie={tie.place} aria-hidden />
+            ) : null}
             {renderTypeIcon(t.icon, bundle)}
             <span className={styles.rowText}>
-              <span className={styles.rowName}>{t.name}</span>
+              <span className={styles.rowName}>
+                {t.name}
+                {tie?.tied ? <span className={styles.visuallyHidden}>, {copy.cookies.tiedFor(tie.rank)}</span> : null}
+              </span>
               <span className={styles.rowTally} data-testid="cookie-row-tally">
                 {formatCount(tally?.[String(id)] ?? 0)}
                 <span className={styles.visuallyHidden}> left so far</span>

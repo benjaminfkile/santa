@@ -152,6 +152,29 @@ describe("CookieTally", () => {
     expect(rows[0].textContent).toContain("12");
   });
 
+  it("brackets tied counts with TIE beside them, after the count and icon, and says tied to a screen reader", () => {
+    setState({ "1": 4, "2": 4, "3": 1 });
+    const { container, getAllByTestId, getByTestId } = render(<CookieTally bundle={bundle} />);
+    const rows = Array.from(container.querySelectorAll('[data-testid="cookie-tally-row"]'));
+    expect(rows.map((r) => r.getAttribute("data-tie"))).toEqual(["first", "last", "solo"]);
+    expect(getAllByTestId("cookie-tally-bracket").map((b) => b.getAttribute("data-tie"))).toEqual(["first", "last"]);
+    expect(getByTestId("cookie-tally-tie").textContent).toBe("TIE");
+    expect(rows[0].contains(getByTestId("cookie-tally-tie"))).toBe(true);
+    for (const row of rows) {
+      expect(row.children[0].getAttribute("data-testid")).toBe("leaderboard-count");
+      expect(row.children[1].getAttribute("data-testid")).toBe("cookie-tally-icon");
+    }
+    expect(rows[0].querySelector('[data-testid="leaderboard-count"]')?.textContent).toContain("tied for 1st");
+    expect(rows[2].textContent).not.toContain("tied");
+  });
+
+  it("draws no bracket while every count is 0", () => {
+    setState({});
+    const { queryAllByTestId, queryByTestId } = render(<CookieTally bundle={bundle} />);
+    expect(queryAllByTestId("cookie-tally-bracket")).toHaveLength(0);
+    expect(queryByTestId("cookie-tally-tie")).toBeNull();
+  });
+
   it("has no glass box and no header, and its only control is the collapse chevron", () => {
     setState({ "1": 1 });
     const { container } = render(<CookieTally bundle={bundle} />);

@@ -10,7 +10,11 @@
 // tracker's other choices and followed from there, so a replace from the
 // account sync shows at once. The total over every type is not shown here:
 // Map.tsx shows it beside the leave-a-cookie glyph, summed by `cookieTotal`.
+// Tied counts (site.md 9) are joined by a bracket left of the counts, with
+// a small vertical TIE beside it; both sit outside the rows' flow, after
+// the count and the icon.
 
+import type { CSSProperties } from "react";
 import type { IconRef } from "../../../contracts";
 import type { ContentBundle } from "../../../store/types";
 import { useStore } from "../../../store/useStore";
@@ -19,7 +23,7 @@ import { formatCount } from "../../../lib/number";
 import { ChevronGlyph } from "./glyphs";
 import { useTrackerToggle, writeTrackerToggle } from "./trackerToggles";
 import { Icon, iconResolves } from "../../primitives/Icon";
-import { rankCookieTypes } from "../Leaderboard/Leaderboard";
+import { rankCookieTypes, tiesOf } from "../Leaderboard/Leaderboard";
 import * as styles from "./Map.module.css";
 
 const ICON_SIZE = 28;
@@ -53,6 +57,7 @@ export function CookieTally({ bundle }: { bundle: ContentBundle }) {
 
   if (cookieTypes === null || cookieTypes.length === 0) return null;
   const ranked = rankCookieTypes(cookieTypes, tally ?? {});
+  const ties = tiesOf(ranked);
 
   const toggle = () => {
     writeTrackerToggle("cookieTally", !open);
@@ -74,19 +79,22 @@ export function CookieTally({ bundle }: { bundle: ContentBundle }) {
       </button>
       {open ? (
         <ol id="cookie-tally-list" className={styles.cookieTally} data-testid="cookie-tally">
-      {ranked.map((row) => {
+      {ranked.map((row, i) => {
         const icon = readIcon(row.icon);
+        const tie = ties[i];
         return (
           <li
             key={row.id}
             className={styles.cookieTallyRow}
             data-testid="cookie-tally-row"
             data-count={row.count}
+            data-tie={tie.place}
             title={row.name ?? undefined}
           >
             <span className={styles.cookieTallyCount} data-testid="leaderboard-count">
               {formatCount(row.count)}
               {row.name ? <span className={styles.visuallyHidden}> {row.name}</span> : null}
+              {tie.tied ? <span className={styles.visuallyHidden}>, {copy.cookies.tiedFor(tie.rank)}</span> : null}
             </span>
             {icon !== null && iconResolves(icon, bundle) ? (
               <span className={styles.cookieTallyIcon} aria-hidden data-testid="cookie-tally-icon">
@@ -99,6 +107,19 @@ export function CookieTally({ bundle }: { bundle: ContentBundle }) {
                 data-testid="cookie-tally-icon"
               />
             )}
+            {tie.tied ? (
+              <span className={styles.cookieTallyBracket} data-tie={tie.place} aria-hidden data-testid="cookie-tally-bracket" />
+            ) : null}
+            {tie.place === "first" ? (
+              <span
+                className={styles.cookieTallyTie}
+                style={{ "--tie-span": tie.span } as CSSProperties}
+                aria-hidden
+                data-testid="cookie-tally-tie"
+              >
+                <span>{copy.cookies.tie}</span>
+              </span>
+            ) : null}
           </li>
         );
         })}

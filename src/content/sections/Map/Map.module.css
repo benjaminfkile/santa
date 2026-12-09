@@ -207,22 +207,76 @@
 .cookieTallyToggle svg { transform: rotate(180deg); }
 .cookieTallyToggleClosed svg { transform: none; }
 
+/* The rows stretch to the widest one and push their content right, so a
+   tie bracket placed off each row's left edge lines up down the column. */
 .cookieTally {
   list-style: none;
   margin: 0;
   padding: 0 11px 0 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 4px;
   user-select: none;
 }
 .cookieTallyRow {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
   min-height: 30px;
+}
+/* Ties (site.md 9): each tied row draws its piece of a bracket 4 px left of
+   the column, reaching across the 4 px gap to the next row, in --accent
+   with the icons' shadow. The run's first row also carries TIE, read
+   bottom to top, centred on the run (`--tie-span` rows, each plus a gap). */
+.cookieTallyBracket {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(100% + 4px);
+  width: 6px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px var(--panel)) drop-shadow(0 0 3px var(--panel));
+}
+.cookieTallyBracket::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  border-left: 2px solid var(--accent);
+}
+.cookieTallyBracket[data-tie="first"]::before {
+  top: 8px;
+  bottom: -4px;
+  border-top: 2px solid var(--accent);
+  border-top-left-radius: 4px;
+}
+.cookieTallyBracket[data-tie="middle"]::before { top: 0; bottom: -4px; }
+.cookieTallyBracket[data-tie="last"]::before {
+  top: 0;
+  bottom: 8px;
+  border-bottom: 2px solid var(--accent);
+  border-bottom-left-radius: 4px;
+}
+.cookieTallyTie {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 13px);
+  height: calc(var(--tie-span, 1) * 100% + (var(--tie-span, 1) - 1) * 4px);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.cookieTallyTie > span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-shadow: 0 0 2px var(--panel), 0 0 5px var(--panel), 0 0 9px var(--panel);
 }
 .cookieTallyCount {
   font-family: var(--font-mono);

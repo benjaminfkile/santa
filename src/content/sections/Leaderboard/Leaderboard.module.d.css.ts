@@ -8,10 +8,16 @@ export const leaderboardFull: string;
 export const leaderboardHeading: string;
 export const leaderboardIcon: string;
 export const leaderboardIconPlaceholder: string;
+export const leaderboardLeader: string;
 export const leaderboardList: string;
 export const leaderboardName: string;
 export const leaderboardPanel: string;
+export const leaderboardRank: string;
+export const leaderboardRankNum: string;
 export const leaderboardRow: string;
 export const leaderboardText: string;
 export const leaderboardToggle: string;
+export const tieBracket: string;
+export const tieIn: string;
+export const visuallyHidden: string;
 

@@ -65,19 +65,64 @@
 .row:first-child { border-top: 0; }
 /* The leaderboard views (signed out, all left, closed): the rank before the
    icon, and the leader on the soft accent with its rank in the accent. */
-.rowRanked { grid-template-columns: 2ch 28px minmax(0, 1fr) auto; }
-.rowRank {
+/* Ties (site.md 9): equal counts share a rank. The rank and the bracket run
+   the row's full height, padding included; the bracket's pieces reach 1 px
+   past the row so they cover the line between rows and meet. The first row
+   of a run carries the visible number, centred over the run: `--tie-span`
+   rows, each with its 1 px line. Every cookie tied for the lead is tinted. */
+.rowRanked { grid-template-columns: 2ch 6px 28px minmax(0, 1fr) auto; }
+.rowRank,
+.tieBracket {
+  align-self: stretch;
+  position: relative;
+  margin-block: calc(-1 * var(--space-1));
+}
+.rowRankNum {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--tie-span, 1) * 100% + (var(--tie-span, 1) - 1) * 1px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 0.875rem;
   color: var(--text-dim);
-  text-align: right;
 }
 .rowLeader { background: var(--accent-soft); }
-.rowLeader .rowRank {
+.rowLeader .rowRankNum {
   color: var(--accent);
   font-weight: 700;
 }
+.tieBracket::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  display: none;
+  border-left: 2px solid var(--accent);
+  animation: tieIn 300ms ease;
+}
+.tieBracket[data-tie="first"]::before {
+  display: block;
+  top: 12px;
+  bottom: -1px;
+  border-top: 2px solid var(--accent);
+  border-top-left-radius: 4px;
+}
+.tieBracket[data-tie="middle"]::before {
+  display: block;
+  top: -1px;
+  bottom: -1px;
+}
+.tieBracket[data-tie="last"]::before {
+  display: block;
+  top: -1px;
+  bottom: 12px;
+  border-bottom: 2px solid var(--accent);
+  border-bottom-left-radius: 4px;
+}
+@keyframes tieIn { from { opacity: 0; } to { opacity: 1; } }
 .rowIcon { display: flex; align-items: center; justify-content: center; color: var(--accent); }
 .rowIconPlaceholder { width: 20px; height: 20px; border-radius: 50%; background: var(--panel-2); }
 .rowName {

@@ -12,6 +12,7 @@ export const rowIconPlaceholder: string;
 export const rowLeader: string;
 export const rowName: string;
 export const rowRank: string;
+export const rowRankNum: string;
 export const rowRanked: string;
 export const rowTally: string;
 export const rowText: string;
@@ -19,5 +20,7 @@ export const rows: string;
 export const signInNotice: string;
 export const stepBtn: string;
 export const stepper: string;
+export const tieBracket: string;
+export const tieIn: string;
 export const visuallyHidden: string;
 

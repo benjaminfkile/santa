@@ -1,5 +1,6 @@
-/* docs/site.md section 9. Leaderboard: each row is the icon column, then
-   one text cell holding the name and the count in parentheses. The icon
+/* docs/site.md section 9. Leaderboard: each row is the rank, the tie
+   bracket, the icon column, then one text cell holding the name and the
+   count in parentheses. The icon
    column is 40 px, 32 px at 640 px and below. The full variant adds a bar
    to the leader under the text cell; the panel variant collapses to the
    top five. Under the frame's `data-align="center"` (section 7.2) the
@@ -23,10 +24,75 @@
 }
 .leaderboardRow {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 2ch 6px 40px minmax(0, 1fr);
   gap: var(--space-2) var(--space-3);
   align-items: center;
   padding: var(--space-2) 0;
+}
+/* The rank and the bracket run the row's full height, padding included, so
+   a tied run's pieces meet across the list's gap. The first row of a run
+   carries the visible number, centred over the whole run: `--tie-span` is
+   how many rows of the run it covers, each row plus one list gap. */
+.leaderboardRank,
+.tieBracket {
+  grid-row: 1;
+  align-self: stretch;
+  position: relative;
+  margin-block: calc(-1 * var(--space-2));
+}
+.leaderboardRankNum {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--tie-span, 1) * 100% + (var(--tie-span, 1) - 1) * var(--space-2));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+}
+.leaderboardLeader .leaderboardRankNum { color: var(--accent); font-weight: 700; }
+.tieBracket::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  display: none;
+  border-left: 2px solid var(--accent);
+  animation: tieIn 300ms ease;
+}
+.tieBracket[data-tie="first"]::before {
+  display: block;
+  top: 12px;
+  bottom: calc(-1 * var(--space-2));
+  border-top: 2px solid var(--accent);
+  border-top-left-radius: 4px;
+}
+.tieBracket[data-tie="middle"]::before {
+  display: block;
+  top: 0;
+  bottom: calc(-1 * var(--space-2));
+}
+.tieBracket[data-tie="last"]::before {
+  display: block;
+  top: 0;
+  bottom: 12px;
+  border-bottom: 2px solid var(--accent);
+  border-bottom-left-radius: 4px;
+}
+.tieBracket[data-cut]::before { bottom: 0; }
+@keyframes tieIn { from { opacity: 0; } to { opacity: 1; } }
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 .leaderboardFull {
   /* The section frame supplies the card; the full variant is the stack
@@ -62,13 +128,16 @@
   white-space: nowrap;
 }
 .leaderboardFull .leaderboardBar {
-  grid-column: 2;
+  grid-column: 4;
   height: 4px;
   border-radius: 2px;
   background: var(--accent);
   display: block;
 }
 .leaderboardPanel .leaderboardBar { display: none; }
+/* The full variant's bar is a second grid row; the rank and bracket span it. */
+.leaderboardFull .leaderboardRank,
+.leaderboardFull .tieBracket { grid-row: 1 / span 2; }
 .leaderboardToggle {
   composes: btnQuiet from "../../../ui/Button.module.css";
   align-self: start;
@@ -76,7 +145,7 @@
 .leaderboardEmptyText { margin: 0; color: var(--text-dim); }
 .leaderboardEmpty { color: var(--text-dim); }
 @media (max-width: 640px) {
-  .leaderboardRow { grid-template-columns: 32px minmax(0, 1fr); }
+  .leaderboardRow { grid-template-columns: 2ch 6px 32px minmax(0, 1fr); }
   .leaderboardIconPlaceholder { width: 32px; height: 32px; }
 }
 

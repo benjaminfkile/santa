@@ -1,6 +1,14 @@
 // docs/site.md sections 7.1 and 19. The only site-coded strings; everything
 // else a visitor reads comes from the content document.
 
+// 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 21st.
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  const ones = n % 10;
+  return `${n}${ones === 1 ? "st" : ones === 2 ? "nd" : ones === 3 ? "rd" : "th"}`;
+}
+
 export const copy = {
   loading: {
     initial: "Loading",
@@ -162,6 +170,10 @@ export const copy = {
     cancel: "Cancel",
     close: "Close",
     retry: "Retry",
+    // Ties (site.md 9): the hidden words read after a tied cookie's name,
+    // and the short visible mark beside the map tally's bracket.
+    tiedFor: (rank: number) => `tied for ${ordinal(rank)}`,
+    tie: "TIE",
   },
   theme: {
     picker: "Theme",
